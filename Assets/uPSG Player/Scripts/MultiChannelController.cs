@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
@@ -5,7 +6,7 @@ using uPSG;
 
 public class MultiChannelController : MonoBehaviour
 {
-    /**** v0.9.9beta ****/
+    /**** v0.9.12beta ****/
 
     /// <summary>
     /// PSG Player component for each channel
@@ -39,6 +40,19 @@ public class MultiChannelController : MonoBehaviour
     private List<double> chSyncPositionList = new();
     private float chSyncToleranceTime = ConstValue.DEFAULT_TOLERANCE_TIME;
 
+    /// <summary>
+    /// AudioClip output by ExportMixedAudioClip()
+    /// </summary>
+    public AudioClip mixedRenderedAudioClip;
+    /// <summary>
+    /// Sample position of loop point in mixed rendered data (-1 if no loop position)
+    /// </summary>
+    public int loopPointSamplePos = -1;
+    private bool isRenderedLoopPlaying = false;
+
+    private AudioSource audioSourceForMixedAudioClip;
+
+
     private void Awake()
     {
         if (!CheckPlayersReady())
@@ -49,12 +63,15 @@ public class MultiChannelController : MonoBehaviour
 
     private void Start()
     {
-        int _id = 0;
-        foreach(var pp in psgPlayers)
-        {
-            pp.multiChannelController = this;
-            pp.channelId = _id;
-            _id++;
+        if (CheckPlayersReady()) {
+            int channelId = 0;
+            foreach (var pPlayer in psgPlayers)
+            {
+                pPlayer.multiChannelController = this;
+                pPlayer.channelId = channelId;
+                channelId++;
+            }
+            audioSourceForMixedAudioClip = psgPlayers[0].gameObject.GetComponent<AudioSource>();
         }
     }
 
@@ -78,6 +95,22 @@ public class MultiChannelController : MonoBehaviour
             }
             asyncMultiRenderProgress = pSum / pNum;
             isAsyncMultiRendering = !asyncMultiRenderIsDone;
+        }
+
+        if (isRenderedLoopPlaying && (loopPointSamplePos > -1))
+        {
+            if (audioSourceForMixedAudioClip.isPlaying)
+            {
+                if (audioSourceForMixedAudioClip.timeSamples >= (mixedRenderedAudioClip.samples - 2))
+                {
+                    audioSourceForMixedAudioClip.timeSamples = loopPointSamplePos;
+                }
+            }
+            else
+            {
+                audioSourceForMixedAudioClip.Play();
+                audioSourceForMixedAudioClip.timeSamples = loopPointSamplePos;
+            }
         }
     }
 
@@ -239,6 +272,7 @@ public class MultiChannelController : MonoBehaviour
         {
             player.Stop();
         }
+        isRenderedLoopPlaying = false;
     }
 
     /// <summary>
@@ -312,6 +346,7 @@ public class MultiChannelController : MonoBehaviour
     /// <returns>JSON formatted string</returns>
     public string ExportMultiSeqJson(bool _prettyPrint = false)
     {
+        if (!CheckPlayersReady()) { return ""; }
         MultiSeqJson multiSeqJson = new();
         foreach (var pPlayer in psgPlayers)
         {
@@ -339,6 +374,7 @@ public class MultiChannelController : MonoBehaviour
     /// <param name="_jsonString">JSON formatted string</param>
     public void ImportMultiSeqJson(string _jsonString)
     {
+        if (!CheckPlayersReady()) { return; }
         MultiSeqJson multiSeqJson = JsonUtility.FromJson<MultiSeqJson>(_jsonString);
         int seqJsonCount = 0;
         foreach (var pPlayer in psgPlayers)
@@ -368,15 +404,21 @@ public class MultiChannelController : MonoBehaviour
     /// <returns>Rendered AudioClip</returns>
     public AudioClip ExportMixedAudioClip(int _sampleRate, bool isAsyncRendered = false)
     {
+        if (!CheckPlayersReady()) { return null; }
         chSyncPositionList.Clear();
         List<float[]> channelClipData = new();
         int mixedDataLength = 0;
+        loopPointSamplePos = -1;
         SetAllChannelsSampleRate(_sampleRate);
         foreach (var pPlayer in psgPlayers)
         {
             float[] clipData = isAsyncRendered ? pPlayer.renderedDatas : pPlayer.RenderSequenceTodClipData();
             channelClipData.Add(clipData);
             if (clipData.Length > mixedDataLength) { mixedDataLength = clipData.Length; };
+            if (loopPointSamplePos < pPlayer.loopPointSamplePos)
+            {
+                loopPointSamplePos = pPlayer.loopPointSamplePos;
+            }
         }
 
         float[] mixedData = new float[mixedDataLength];
@@ -393,9 +435,25 @@ public class MultiChannelController : MonoBehaviour
             mixedData[dataCount] = data / channelClipData.Count;
         }
 
-        AudioClip audioClip = AudioClip.Create("Mixed Rendered Sound", mixedDataLength, 1, _sampleRate, false);
-        audioClip.SetData(mixedData, 0);
-        return audioClip;
+        channelClipData.Clear();
+        mixedRenderedAudioClip = AudioClip.Create("Mixed Rendered Sound", mixedDataLength, 1, _sampleRate, false);
+        mixedRenderedAudioClip.SetData(mixedData, 0);
+        return mixedRenderedAudioClip;
+    }
+
+    /// <summary>
+    /// Start rendering on all channels.
+    /// </summary>
+    /// <param name="_sampleRate">Samople rate</param>
+    public void RenderMultiSeqToClipData(int _sampleRate)
+    {
+        if (!CheckPlayersReady()) { return; }
+        chSyncPositionList.Clear();
+        SetAllChannelsSampleRate(_sampleRate);
+        foreach (var pPlayer in psgPlayers)
+        {
+            pPlayer.RenderSequenceTodClipData();
+        }
     }
 
     /// <summary>
@@ -406,6 +464,7 @@ public class MultiChannelController : MonoBehaviour
     /// <returns>True if rendering has started on any channel</returns>
     public bool RenderMultiSeqToClipDataAsync(int _sampleRate, int interruptSample = ConstValue.DEFAULT_ASYNC_INTERRUPT)
     {
+        if (!CheckPlayersReady()) { return false; }
         chSyncPositionList.Clear();
         SetAllChannelsSampleRate(_sampleRate);
         renderStartedList.Clear();
@@ -425,11 +484,52 @@ public class MultiChannelController : MonoBehaviour
     /// <param name="isLoop">If true, loop playback</param>
     public void PlayAllChannelsRenderedClipData(bool isLoop = false)
     {
+        if (!CheckPlayersReady()) { return; }
         foreach (var pPlayer in psgPlayers)
         {
             pPlayer.PlayRenderedClipData(isLoop);
         }
     }
+
+    /// <summary>
+    /// Play the mixed rendered clip.
+    /// </summary>
+    /// <param name="isLoop">If true, loop playback</param>
+    public void PlayMixedRenderedAudioClip(bool isLoop = false)
+    {
+        if (!CheckPlayersReady()) { return; }
+        isRenderedLoopPlaying = isLoop;
+        audioSourceForMixedAudioClip.clip = mixedRenderedAudioClip;
+#if UNITY_WEBGL
+        StartCoroutine("WaitForClipLoadedThenPlay");
+#else
+        audioSourceForMixedAudioClip.Play();
+#endif
+    }
+
+#if UNITY_WEBGL
+    /// <summary>
+    /// The sample data of audio clips is loaded asynchronously on the WebGL platform.
+    /// This means it is necessary to check the loadState of an AudioClip before reading the sample data.
+    /// </summary>
+    private IEnumerator WaitForClipLoadedThenPlay()
+    {
+        int timeOutCount = 0;
+        while ((audioSourceForMixedAudioClip.clip.loadState != AudioDataLoadState.Loaded) && (timeOutCount < 120))
+        {
+            timeOutCount++;
+            yield return null;
+        }
+        if (timeOutCount < 120)
+        {
+            audioSourceForMixedAudioClip.Play();
+        }
+        else
+        {
+            Debug.LogWarning("WaitClipLoadedThenPlay() : Time out.");
+        }
+    }
+#endif
 
     /// <summary>
     /// A manager that corrects timing between channels.

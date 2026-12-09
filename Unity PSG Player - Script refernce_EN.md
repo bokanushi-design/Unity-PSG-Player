@@ -23,6 +23,8 @@
   * [asyncRenderIsDone](#asyncrenderisdone)
   * [asyncRenderProgress](#asyncrenderprogress)
   * [renderedDatas](#rendereddatas)
+  * [dpcmDataList](#dpcmdatalist)
+  * [loopPointSamplePos](#looppointsamplepos)
 * [Public Methods](#psg-player-public-methods)
   * [Play()](#play)
   * [Play(string \_mmlString)](#playstring-_mmlstring)
@@ -220,6 +222,18 @@ public List<byte[]> dpcmDataList = new();
 `v0.9.9beta`
 
 Register the DPCM datas.
+
+----
+
+#### loopPointSamplePos
+
+``` C# PSGPlayer.cs
+public int loopPointSamplePos = -1;
+```
+
+`v0.9.12 beta`
+
+Sample position of loop point in rendered data (-1 if no loop position).
 
 ----
 
@@ -522,7 +536,9 @@ public bool PlayRenderedClipData(bool isLoop)
 * Parameter: **isLoop**　`True` for loop playback
 * Return value: `True` if playback is successful
 
-Use [renderedDatas](#rendereddatas) to generate an AudioClip and play it using the [AudioSource](#audiosource) specified for the PSG Player.
+Use [renderedDatas](#rendereddatas) to generate an AudioClip and play it using the [AudioSource](#audiosource) specified for the PSG Player.  
+`v0.9.12beta`  
+The loop point is now active during loop playback.
 
 ----
 
@@ -535,6 +551,8 @@ Use [renderedDatas](#rendereddatas) to generate an AudioClip and play it using t
   * [multiChMMLString](#multichmmlstring)
   * [asyncMultiRenderIsDone](#asyncmultirenderisdone)
   * [asyncMultiRenderProgress](#asyncmultirenderprogress)
+  * [mixedRenderedAudioClip](#mixedrenderedaudioclip)
+  * [loopPointSamplePos](#looppointsamplepos-1)
 * [Public Methods](#multichannelcontroller-public-methods)
   * [SplitMML()](#splitmml)
   * [SplitMML(string \_multiChMMLString)](#splitmmlstring-_multichmmlstring)
@@ -552,8 +570,10 @@ Use [renderedDatas](#rendereddatas) to generate an AudioClip and play it using t
   * [DecodeAndExportMultiSeqJson(bool _prettyPrint)](#decodeandexportmultiseqjsonbool-_prettyprint)
   * [ImportMultiSeqJson(string _jsonString)](#importmultiseqjsonstring-_jsonstring)
   * [ExportMixedAudioClip(int _sampleRate, bool isAsyncRendered)](#exportmixedaudioclipint-_samplerate-bool-isasyncrendered)
+  * [RenderMultiSeqToClipData(int _sampleRate)](#rendermultiseqtoclipdataint-_samplerate)
   * [RenderMultiSeqToClipDataAsync(int _sampleRate, int interruptSample)](#rendermultiseqtoclipdataasyncint-_samplerate-int-interruptsample)
   * [PlayAllChannelsRenderedClipData(bool isLoop)](#playallchannelsrenderedclipdatabool-isloop)
+  * [PlayMixedRenderedAudioClip(bool isLoop = false)](#playmixedrenderedaudioclipbool-isloop--false)
 
 ----
 
@@ -604,6 +624,30 @@ public float asyncMultiRenderProgress { get; private set; } = 0f;
 
 The progress rate for asynchronous rendering across all channels increases from 0 to 1.  
 Use after calling [RenderMultiSeqToClipDataAsync()](#rendermultiseqtoclipdataasyncint-_samplerate-int-interruptsample).
+
+----
+
+#### mixedRenderedAudioClip
+
+``` C# MultiChannelController.cs
+public AudioClip mixedRenderedAudioClip;
+```
+
+`v0.9.12beta`
+
+AudioClip output by [ExportMixedAudioClip()](#exportmixedaudioclipint-_samplerate-bool-isasyncrendered).
+
+----
+
+#### loopPointSamplePos
+
+``` C#
+public int loopPointSamplePos = -1;
+```
+
+`v0.9.12beta`
+
+Sample position of loop point in mixed rendered data (-1 if no loop position).
 
 ----
 
@@ -837,6 +881,21 @@ In this case, rendering is not performed, so after calling [RenderMultiSeqToClip
 
 ----
 
+#### RenderMultiSeqToClipData(int _sampleRate)
+
+``` c#
+public void RenderMultiSeqToClipData(int _sampleRate)
+```
+
+`v0.9.12beta`
+
+* Parameter: **_sampleRate**　AudioClip sample rate  
+
+Synchronized rendering will be performed on all channels.  
+The position of the loop command ([MML loop “L”](/Unity%20PSG%20Player%20-%20MML%20reference_EN.md)) is stored in [loopPointSamplePos](#looppointsamplepos-1).
+
+----
+
 #### RenderMultiSeqToClipDataAsync(int _sampleRate, int interruptSample)
 
 ``` c# MultiChannelController.cs
@@ -855,7 +914,9 @@ The rendering progress increases from 0 to 1 using [asyncMultiRenderProgress](#a
 When rendering completes, [asyncMultiRenderIsDone](#asyncmultirenderisdone) becomes `True`.  
 The generated clip data is stored in the [renderedDatas](#rendereddatas) of each PSG Player.  
 You can use [ExportMixedAudioClip()](#exportmixedaudioclipint-_samplerate-bool-isasyncrendered) to mix [renderedDatas](#rendereddatas) and convert them into an AudioClip.  
-Note that the sequence loop command ([MML Loop “L”](Unity%20PSG%20Player%20-%20manual_JP.md)) is disabled during rendering.
+~~Note that the sequence loop command ([MML Loop “L”](/Unity%20PSG%20Player%20-%20MML%20reference_EN.md)) is disabled during rendering.~~  
+`v0.9.12beta`  
+The position of the loop command ([MML loop “L”](/Unity%20PSG%20Player%20-%20MML%20reference_EN.md)) is stored in [loopPointSamplePos](#looppointsamplepos-1).
 
 ----
 
@@ -871,7 +932,25 @@ public void PlayAllChannelsRenderedClipData(bool isLoop)
 * Return value: None
 
 Use [renderedDatas](#rendereddatas) to generate AudioClips on each channel, then play them using the AudioSource specified for each PSG Player.
-Since the audio is played unmixed, you can adjust the volume or mute each channel individually.
+Since the audio is played unmixed, you can adjust the volume or mute each channel individually.  
+`v0.9.12beta`  
+Loop points become active during loop playback.
+
+----
+
+#### PlayMixedRenderedAudioClip(bool isLoop = false)
+
+``` c# MultiChannelController.cs
+public void PlayMixedRenderedAudioClip(bool isLoop = false)
+```
+
+`v0.9.12beta`
+
+* Parameter: **isLoop**　If `True`, loop playback
+* Return value: None
+
+Play the [mixedRenderedAudioClip](#mixedrenderedaudioclip), which was mixed after rendering, using the 0th AudioSource of [psgPlayers](#psgplayers).  
+Loop points become active during loop playback.
 
 ----
 

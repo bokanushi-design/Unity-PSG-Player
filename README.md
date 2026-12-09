@@ -4,7 +4,7 @@
 
 This library synthesizes PSG (Programmable Sound Generator) sound sources—commonly known as 8-bit sound—for retro game consoles like the NES within Unity.  
 Performance data is specified using MML (Music Macro Language) text, allowing you to easily synthesis sound  in using only scripts by describing the music score with text.  
-It is designed to achieve sound characteristics similar to the NES sound source (excluding DPCM).
+It is designed to achieve sound characteristics similar to the NES (and Game Boy) sound source.
 Since the library does not contain any waveform files, you can reduce the size of the build.  
 Also minimized CPU load as much as possible so that you can stream PSG while playing the game.  
 Since it is a Unity C# script built entirely using standard classes, it is easy to customize.  
@@ -46,12 +46,13 @@ For details, refer to the [Manual](./Unity%20PSG%20Player%20-%20manual_EN.md), [
 * Unverified
   * Other than the above
 
-> Since browsers do not support dynamic streaming, WebGL only supports rendering.    
+> Since browsers do not support dynamic streaming, WebGL only supports rendering.  
 > For other platforms, since I don't have the means to verify them myself, I'd appreciate it if you could report them to me.
 
 ## Quick Guide
 
 * Download the unitypackage from the [Releases](https://github.com/bokanushi-design/Unity-PSG-Player/releases) page and import it into your project.
+* Also available on the [Unity Asset Store](https://assetstore.unity.com/packages/tools/audio/psg-player-417628).
 
 ### Basic Usage
 
@@ -79,33 +80,17 @@ For details on MML, refer to the [MML Reference](./Unity%20PSG%20Player%20-%20MM
 
 ## Planned update (maybe)
 
-* Synchronizing channels during multi-channel playback
+* MML Extension for Visual Studio Code
 
-> ~~Currently, there is no mechanism to synchronize the channels, so repeating the loop may cause them to become out of sync.~~  
-> Supported in v0.9.8beta.
-
-* Improving rendering performance
-
-> Performance might improve if avoid using collection classes when generating waveform data.
-
-* Supports WebGL
-
-> There seems to be a way to play it on the web, but whether we'll integrate it is still undecided.
-> Only rendering is supported in v0.9.6beta.
-
-* DPCM support
-
-> ~~Once the library can play sampled sounds, it will be able to reproduce the NES sound more accurately.~~  
-> Supported in v0.9.9beta.
-
-* Supports Wavetable Synthesize
-
-> ~~Actually, since the generation of triangular waves uses the same logic as a wavetable synthesizer, we expect to be able to implement it quickly once the specifications are finalized.~~  
-> ~~This makes it possible to reproduce the sounds of the Famicom Disk System, the PC Engine, and other systems.~~  
-> Supported in v0.9.10beta.
+> Since building an MML editor in Unity is difficult, I plan to make it possible to build one in Visual Studio Code.  
+> If possible, I'd also like to set up a system that allows PSG sounds to be played directly from VSC.  
 
 ## Change log
 
+* `v0.9.12 beta`
+  * Supports loop playback starting from the loop point of a rendered AudioClip
+  * Support for in-class playback of AudioClips mixed using MultiChannelController
+  * WebGL Support for Each Sample Scene
 * `v0.9.11 beta`
   * Supports Game Boy noise sounds
   * Revised some constants

@@ -19,6 +19,7 @@ PSG Playerはモノフォニック（単音）で発音します。
   * [クイックガイド](#クイックガイド)
     * [基本的な使い方](#基本的な使い方)
     * [マルチチャンネルの使い方](#マルチチャンネルの使い方)
+  * [MMLデータの作り方](#mmlデータの作り方)
   * [MML](#mml)
   * [構成](#構成)
   * [サンプルレートについて](#サンプルレートについて)
@@ -61,6 +62,16 @@ MMLについては「[MMLリファレンス](./Unity%20PSG%20Player%20-%20MML%20
 
 4. MultiChannelControllerの[multiChMMLString](./Unity%20PSG%20Player%20-%20Script%20refernce_JP.md#multichmmlstring)変数にMMLを入れて、[SplitMML()](./Unity%20PSG%20Player%20-%20Script%20refernce_JP.md#splitmml)で各チャンネルにMMLを分配し、[PlayAllChannels()](./Unity%20PSG%20Player%20-%20Script%20refernce_JP.md#playallchannels)で再生されます。  
 ![fig06](./img/fig06.png)
+
+## MMLデータの作り方
+
+`v0.9.12beta`  
+
+現状ではMMLを書くためのエディタなどは用意していません。  
+お手数ですが、サンプルシーンとテキストエディタを併用して作成してください。  
+将来的には、Visual Studio Codeを使って作りやすくする予定です。  
+
+DPCM、波形メモリ音源、ゲームボーイノイズ音色は、「Tools」フォルダに補助ツールを用意してますのでご活用ください。
 
 ## MML
 
@@ -175,8 +186,11 @@ PSG PlayerはAudioClip.Create()のStreamを使うことを前提に開発して�
 その代わり、レンダリングを完了するまでの時間は伸びます。  
 用途に合わせてストリーム、レンダリング、非同期レンダリングを使い分けるのをお勧めします。  
   
-なお、レンダリングの際はシーケンスのループコマンド（MMLのループ「L」）は無効になります。  
+~~なお、レンダリングの際はシーケンスのループコマンド（MMLのループ「L」）は無効になります。~~  
 （Unityの謎仕様で、音源ファイルに埋め込んだループポイントはAudioClipに反映されるのに、Createで作ると入れる手段がないという…）
+`v0.9.12beta`  
+レンダリング時のループコマンド（[MMLのループ「L」](/Unity%20PSG%20Player%20-%20MML%20reference_JP.md)）に対応しました。  
+但し、Update()内で再生状況を確認してループポイントに飛ばしているので、1フレーム程度の誤差が出る可能性があります。  
 
 ちなみにWebGLではAudioClip.Create()のStreamが非対応（鳴るけどバッファが更新されない）ですが、レンダリングしたAudioClipは再生することができます。
 
@@ -340,7 +354,7 @@ DPCMよりノートの音長が長い場合は、再生後は無音になりま�
 Unity PSG Playerでは、波形データをMMLで記述して利用することができます。  
 MMLの書き方は、MMLリファレンスの[波形メモリ定義](./Unity%20PSG%20Player%20-%20MML%20reference_JP.md#wnumlengthresolutionparam1param2paramlength波形メモリ定義)および[波形メモリ音色](./Unity%20PSG%20Player%20-%20MML%20reference_JP.md#wnum-波形メモリ音色)を参照してください。  
 
-Sampleフォルダ内にある「WavetableEditor」シーンを使用すると、波形データを視覚的に生成することができます。  
+「Tools」フォルダ内にある「WavetableEditor」シーンを使用すると、波形データを視覚的に生成することができます。  
 使い方はScriptフォルダ内の「WavetableEditor.cs」を参照してください。  
 
 ## WebGLでのAudioClip

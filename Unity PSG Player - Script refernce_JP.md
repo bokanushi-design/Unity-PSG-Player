@@ -23,6 +23,8 @@
   * [asyncRenderIsDone](#asyncrenderisdone)
   * [asyncRenderProgress](#asyncrenderprogress)
   * [renderedDatas](#rendereddatas)
+  * [dpcmDataList](#dpcmdatalist)
+  * [loopPointSamplePos](#looppointsamplepos)
 * [Public関数](#[PSG Player] public関数)
   * [Play()](#play)
   * [Play(string \_mmlString)](#playstring-_mmlstring)
@@ -220,6 +222,18 @@ public List<byte[]> dpcmDataList = new();
 `v0.9.9beta`
 
 DPCMデータを登録します。
+
+----
+
+#### loopPointSamplePos
+
+``` C# PSGPlayer.cs
+public int loopPointSamplePos = -1;
+```
+
+`v0.9.12 beta`
+
+レンダリングされたデータにおけるループポイントの位置のサンプル値（ループ位置がない場合は-1）。
 
 ----
 
@@ -526,7 +540,9 @@ public bool PlayRenderedClipData(bool isLoop)
 * パラメーター：**isLoop**　`True`ならループ再生
 * 戻り値：再生に成功した場合に`True`
 
-[renderedDatas](#rendereddatas)を使ってAudioClipを生成し、PSG Playerに指定されている[AudioSource](#audiosource)で再生します。
+[renderedDatas](#rendereddatas)を使ってAudioClipを生成し、PSG Playerに指定されている[AudioSource](#audiosource)で再生します。  
+`v0.9.12beta`  
+ループ再生時に、ループポイントが有効になりました。
 
 ----
 
@@ -539,6 +555,8 @@ public bool PlayRenderedClipData(bool isLoop)
   * [multiChMMLString](#multichmmlstring)
   * [asyncMultiRenderIsDone](#asyncmultirenderisdone)
   * [asyncMultiRenderProgress](#asyncmultirenderprogress)
+  * [mixedRenderedAudioClip](#mixedrenderedaudioclip)
+  * [loopPointSamplePos](#looppointsamplepos-1)
 * [Public関数](#multichannelcontroller-public関数)
   * [SplitMML()](#splitmml)
   * [SplitMML(string \_multiChMMLString)](#splitmmlstring-_multichmmlstring)
@@ -556,8 +574,10 @@ public bool PlayRenderedClipData(bool isLoop)
   * [DecodeAndExportMultiSeqJson(bool _prettyPrint)](#decodeandexportmultiseqjsonbool-_prettyprint)
   * [ImportMultiSeqJson(string _jsonString)](#importmultiseqjsonstring-_jsonstring)
   * [ExportMixedAudioClip(int _sampleRate, bool isAsyncRendered)](#exportmixedaudioclipint-_samplerate-bool-isasyncrendered)
+  * [RenderMultiSeqToClipData(int _sampleRate)](#rendermultiseqtoclipdataint-_samplerate)
   * [RenderMultiSeqToClipDataAsync(int _sampleRate, int interruptSample)](#rendermultiseqtoclipdataasyncint-_samplerate-int-interruptsample)
   * [PlayAllChannelsRenderedClipData(bool isLoop)](#playallchannelsrenderedclipdatabool-isloop)
+  * [PlayMixedRenderedAudioClip(bool isLoop = false)](#playmixedrenderedaudioclipbool-isloop--false)
 
 ----
 
@@ -608,6 +628,30 @@ public float asyncMultiRenderProgress { get; private set; } = 0f;
 
 全てのチャンネルの非同期レンダリングの進捗率で0から1の範囲で増加します。  
 [RenderMultiSeqToClipDataAsync()](#rendermultiseqtoclipdataasyncint-_samplerate-int-interruptsample)を呼び出した後に使用します。
+
+----
+
+#### mixedRenderedAudioClip
+
+``` C# MultiChannelController.cs
+public AudioClip mixedRenderedAudioClip;
+```
+
+`v0.9.12beta`
+
+[ExportMixedAudioClip()](#exportmixedaudioclipint-_samplerate-bool-isasyncrendered) によって出力されたAudioClipを保持します。
+
+----
+
+#### loopPointSamplePos
+
+``` C#
+public int loopPointSamplePos = -1;
+```
+
+`v0.9.12beta`
+
+ミックスされたレンダリングデータにおけるループポイントの位置のサンプル（ループ位置がない場合は-1）。
 
 ----
 
@@ -842,6 +886,21 @@ isAsyncRenderedを`True`にすると、各チャンネルでレンダリング�
 
 ----
 
+#### RenderMultiSeqToClipData(int _sampleRate)
+
+``` c#
+public void RenderMultiSeqToClipData(int _sampleRate)
+```
+
+`v0.9.12beta`
+
+* パラメーター：**_sampleRate**　AudioClipのサンプルレート
+
+全チャンネルで同期レンダリングを行います。  
+ループコマンド（[MMLのループ"L"](/Unity%20PSG%20Player%20-%20MML%20reference_JP.md)）の位置は、[loopPointSamplePos](#looppointsamplepos-1)に入ります。
+
+----
+
 #### RenderMultiSeqToClipDataAsync(int _sampleRate, int interruptSample)
 
 ``` c# MultiChannelController.cs
@@ -860,7 +919,9 @@ public bool RenderMultiSeqToClipDataAsync(int _sampleRate, int interruptSample)
 レンダリングが完了すると[asyncMultiRenderIsDone](#asyncmultirenderisdone)が`True`になります。  
 生成されたクリップデータは各PSG Playerの[renderedDatas](#rendereddatas)に入ります。  
 [ExportMixedAudioClip()](#exportmixedaudioclipint-_samplerate-bool-isasyncrendered)で[renderedDatas](#rendereddatas)をミックスしてAudioClipに変換できます。  
-なお、シーケンスのループコマンド（[MMLのループ"L"](Unity%20PSG%20Player%20-%20manual_JP.md)）は、レンダリング時は無効になります。
+~~なお、シーケンスのループコマンド（[MMLのループ"L"](/Unity%20PSG%20Player%20-%20MML%20reference_JP.md)）は、レンダリング時は無効になります。~~  
+`v0.9.12beta`  
+ループコマンド（[MMLのループ"L"](/Unity%20PSG%20Player%20-%20MML%20reference_JP.md)）の位置は、[loopPointSamplePos](#looppointsamplepos-1)に入ります。
 
 ----
 
@@ -876,7 +937,25 @@ public void PlayAllChannelsRenderedClipData(bool isLoop)
 * 戻り値：なし
 
 各チャンネルで[renderedDatas](#rendereddatas)を使ってAudioClipを生成し、それぞれのPSG Playerに指定されているAudioSourceで再生します。  
-ミックスされずに鳴らすので、各チャネルの音量変更やミュートをすることができます。
+ミックスされずに鳴らすので、各チャネルの音量変更やミュートをすることができます。  
+`v0.9.12beta`  
+ループ再生時には、ループポイントが有効になります。
+
+----
+
+#### PlayMixedRenderedAudioClip(bool isLoop = false)
+
+``` c# MultiChannelController.cs
+public void PlayMixedRenderedAudioClip(bool isLoop = false)
+```
+
+`v0.9.12beta`
+
+* パラメーター：**isLoop**　`True`ならループ再生
+* 戻り値：なし
+
+レンダリング後ミックスされた[mixedRenderedAudioClip](#mixedrenderedaudioclip)を、[psgPlayers](#psgplayers)の0番目のAudioSourceで再生します。  
+ループ再生時には、ループポイントが有効になります。
 
 ----
 

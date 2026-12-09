@@ -6,7 +6,7 @@ using uPSG;
 
 public class PSGPlayer : MonoBehaviour
 {
-    /**** v0.9.11beta ****/
+    /**** v0.9.12beta ****/
 
     /// <summary>
     /// Specify the MML Decoder component
@@ -167,6 +167,12 @@ public class PSGPlayer : MonoBehaviour
     public float[] renderedDatas { get; private set; }
 
     /// <summary>
+    /// Sample position of loop point in rendered data (-1 if no loop position)
+    /// </summary>
+    public int loopPointSamplePos = -1;
+    private bool isRenderedLoopPlaying = false;
+
+    /// <summary>
     /// MML data for playback
     /// </summary>
     [Tooltip("MML data for playback")]
@@ -204,7 +210,7 @@ public class PSGPlayer : MonoBehaviour
                 stopAudio = false;
             }
         }
-        if (audioSource.loop == false && !audioSource.isPlaying && audioSource.clip != null)
+        if (audioSource.loop == false && !audioSource.isPlaying && audioSource.clip != null && !isRenderedLoopPlaying)
         {
             audioSource.clip = null;
         }
@@ -233,13 +239,28 @@ public class PSGPlayer : MonoBehaviour
                 {
                     if (noteOnEventPositionQueue.Count == 0) { break; }
                     nextNoteOnEventPosition = noteOnEventPositionQueue.Dequeue();
-                    //Debug.Log(aPos.ToString() + " : " + nextNoteOnEvent.ToString());
                     if (nextNoteOnEventPosition > aPos)
                     {
                         isNextNoteOnEventPositionUpdated = true;
                         break;
                     }
                 }
+            }
+        }
+
+        if (isRenderedLoopPlaying && (loopPointSamplePos > -1))
+        {
+            if (audioSource.isPlaying)
+            {
+                if (audioSource.timeSamples >= (renderedDatas.Length - 2))
+                {
+                    audioSource.timeSamples = loopPointSamplePos;
+                }
+            }
+            else
+            {
+                audioSource.Play();
+                audioSource.timeSamples = loopPointSamplePos;
             }
         }
     }
@@ -296,6 +317,7 @@ public class PSGPlayer : MonoBehaviour
         if (audioSource.isPlaying)
         {
             audioSource.Stop();
+            isRenderedLoopPlaying = false;
         }
 
         InitSequence();
@@ -324,6 +346,9 @@ public class PSGPlayer : MonoBehaviour
             audioSource.Stop();
             audioSource.clip = null;
             audioSource.loop = false;
+            isRenderedLoopPlaying = false;
+            audioSource.mute = false;
+            isSyncMuteOffReady = false;
         }
     }
 
@@ -564,7 +589,7 @@ public class PSGPlayer : MonoBehaviour
         AudioClip audioClip = AudioClip.Create("Rendered Sound", renderedDatas.Length, 1, sampleRate, false);
         audioClip.SetData(renderedDatas, 0);
         audioSource.clip = audioClip;
-        audioSource.loop = isLoop;
+        isRenderedLoopPlaying = isLoop;
 #if UNITY_WEBGL
         StartCoroutine("WaitForClipLoadedThenPlay");
 #else
@@ -584,7 +609,6 @@ public class PSGPlayer : MonoBehaviour
         while ((audioSource.clip.loadState != AudioDataLoadState.Loaded) && (timeOutCount < 120))
         {
             timeOutCount++;
-            Debug.Log(audioSource.clip.loadState);
             yield return null;
         }
         if (timeOutCount < 120)
@@ -593,7 +617,7 @@ public class PSGPlayer : MonoBehaviour
         }
         else
         {
-            Debug.Log("WaitClipLoadedThenPlay() : Time out.");
+            Debug.LogWarning("WaitClipLoadedThenPlay() : Time out.");
         }
     }
 #endif
@@ -640,6 +664,8 @@ public class PSGPlayer : MonoBehaviour
         seqLoopCount = 0;
         audioSourcePosition = 0;
         audioSourceLoopCount = 0;
+        loopPointSamplePos = -1;
+        isRenderedLoopPlaying = false;
         ScanChannelSyncIndex();
     }
 
@@ -674,7 +700,6 @@ public class PSGPlayer : MonoBehaviour
         if (seqListIndex < 0)
         {
             // Since AudioSource can only be manipulated on the main thread, set the stopAudio true.
-            //stopAudio = seqEndPosition < audioPositionSetCount * (int)(sampleRate * ((float)audioClipSizeMilliSec / 1000f));
             stopAudio = seqEndPosition < (audioPositionSetCount * audioClipSamplesInAudioSource);
         }
         if (audioPosition == 0)
@@ -1165,6 +1190,7 @@ public class PSGPlayer : MonoBehaviour
                 case SEQ_CMD.LOOP_POINT:
                     seqLoopIndex = seqListIndex;
                     seqLoop = true;
+                    loopPointSamplePos = (int)seqPosition;
                     break;
                 case SEQ_CMD.TUNE:
                     a4Freq = seqList[seqListIndex].seqParam;
@@ -1212,8 +1238,6 @@ public class PSGPlayer : MonoBehaviour
     private void PrepareSound()
     {
         // Preprocessing for sound generation
-        //if (!audioMute && seqMute) { seqMute = false; }
-
         if (programChange <= VOICE_NUM.PULSE_075)
         {
             PrepareSquareSound();

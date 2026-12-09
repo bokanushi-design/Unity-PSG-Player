@@ -16,6 +16,7 @@ The PSG Player produces monophonic (single-note) sound. To play NES 4-note polyp
   * [Quick Guide](#quick-guide)
     * [Basic Usage](#basic-usage)
     * [Multi-channel Usage](#multi-channel-usage)
+  * [How to Create MML Data](#how-to-create-mml-data)
   * [MML](#mml)
   * [Composition](#composition)
   * [About Sample rate](#about-sample-rate)
@@ -58,6 +59,16 @@ For details on MML, refer to the [MML Reference](./Unity%20PSG%20Player%20-%20MM
 
 4. Place the MML into the [multiChMMLString](./Unity%20PSG%20Player%20-%20Script%20refernce_EN.md#multichmmlstring) variable of MultiChannelController, distribute the MML to each channel using the [SplitMML()](./Unity%20PSG%20Player%20-%20Script%20refernce_EN.md#splitmml) function, and play it using the [PlayAllChannels()](./Unity%20PSG%20Player%20-%20Script%20refernce_EN.md#playallchannels) function.  
 ![fig06](./img/fig06.png)
+
+## How to Create MML Data
+
+`v0.9.12beta`  
+
+At this time, we do not provide an editor or similar tool for writing MML.  
+We apologize for the inconvenience, but please create it using both the sample scene and the text editor.  
+In the future, we plan to make it easier to build using Visual Studio Code.  
+
+For DPCM, wavetable sounds, and Game Boy noise sounds, we've provided utility tools in the “Tools” folder—please feel free to use them.
 
 ## MML
 
@@ -169,8 +180,11 @@ Using asynchronous rendering allows you to return to the main thread at regular 
 Instead, the time required to complete rendering will increase.  
 We recommend using **streams**, **rendering**, and **asynchronous rendering** appropriately depending on the use case.  
   
-Note that during rendering, the sequence loop command (MML loop “L”) is disabled.  
-(There's this mysterious Unity behavior where loop points embedded in audio files get applied to AudioClips, but there's no way to add them when creating them manually...)
+~~Note that during rendering, the sequence loop command (MML loop “L”) is disabled.~~  
+(There's this mysterious Unity behavior where loop points embedded in audio files get applied to AudioClips, but there's no way to add them when creating them manually...)  
+`v0.9.12beta`  
+Support for the loop command during rendering ([MML loop “L”](/Unity%20PSG%20Player%20-%20MML%20reference_EN.md)) has been added.  
+However, since the playback status is checked within the `Update()` function and the playback is skipped to the loop point, there may be a discrepancy of about one frame.  
 
 By the way, in WebGL, the Stream from AudioClip.Create() is unsupported (it plays but the buffer doesn't update), but rendered AudioClips can be played.
 
@@ -333,8 +347,8 @@ This allows you to produce sounds other than square waves.
 In Unity PSG Player, you can describe and use wavetable data using MML.  
 For information on how to write MML, please refer to the ["Wavetable Definitions”](./Unity%20PSG%20Player%20-%20MML%20reference_EN.md#wnumlengthresolutionparam1param2paramlength-wavetable-definition) and [“Wavetable Sound”](./Unity%20PSG%20Player%20-%20MML%20reference_EN.md#wnum-wavetable-sound) sections of the MML Reference.  
 
-You can use the “WavetableEditor” scene in the Sample folder to visually generate wavetable data.  
-For instructions on how to use it, please refer to “WavetableEditor.cs” in the Script folder.  
+You can use the “WavetableEditor” scene in the "Tools" folder to visually generate wavetable data.  
+For instructions on how to use it, please refer to “WavetableEditor.cs” in the "Script" folder.  
 
 ## AudioClip in WebGL
 

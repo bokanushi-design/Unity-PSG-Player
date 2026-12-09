@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Audio;
@@ -6,20 +7,22 @@ using UnityEngine.UI;
 
 public class uPSGMultiSample : MonoBehaviour
 {
-    /**** v0.9.11beta ****/
+    /**** v0.9.12beta ****/
 
     /// <summary>
-    /// This is a sample that synthesizes polyphonic sound using four PSG Players and an MMLSplitter.
+    /// This is a sample that synthesizes polyphonic sound using four PSG Players and an MultiChannelController.
     /// This script is attached to the SceneController in the MultiChannelSample scene.
-    /// The MML is displayed in the InputField at the center of the screen and streamed using the ÅgPLAY/STOPÅh button.
+    /// The MML is displayed in the InputField at the center of the screen and streamed using the "Play / Stop" button.
     /// The sample MML loads the MML text file located in the Resource folder.
     /// MML can be manually rewritten and will be reflected each time it is played back.
-    /// Click the ÅgPlay RenderedÅh button to render the entire MML into an AudioClip.
-    /// Regular rendering places a load on the CPU, so playback may freeze briefly until it resumes.
-    /// Press ÅgPlay Async RenderedÅh to render asynchronously.
-    /// Asynchronous rendering takes longer to produce output, but it can distribute CPU load.
-    /// Pressing ÅgImport SequenceÅh will load the JSON file from the Resources folder and play it as a stream.
-    /// Pressing ÅgExport SequenceÅh displays the decoded MML sequence in JSON format.
+    /// Select "Rendered" in the "Play Mode" dropdown to render the entire MML into an AudioClip.
+    /// Regular rendering places a load on the CPU, so playback may freeze briefly until it starts.
+    /// Select "Async Rendered" in the "Play Mode" dropdown to render asynchronously.
+    /// Since asynchronous rendering renders each frame separately based on the value of the "Interrupt Sample", it takes time but helps distribute the CPU load.
+    /// During rendering, you can combine them into a single AudioClip by turning on "Mix All Channels".
+    /// The volume of mixed AudioClips is reduced to prevent distortion.
+    /// Pressing "Import Sequence" will load the JSON file from the Resources folder and play it as a stream.
+    /// Pressing "Export Sequence" displays the decoded MML sequence in JSON format.
     /// </summary>
 
     [SerializeField] private TMP_InputField inputField;
@@ -29,11 +32,17 @@ public class uPSGMultiSample : MonoBehaviour
     [SerializeField] private AudioSource audioSource;   // AudioSource for playing rendered clip.
     [SerializeField] private TMP_InputField interruptSampleInputField;
 
+    [SerializeField] private GameObject asyncRenderPanel;
+    [SerializeField] private GameObject playMixToggle;
+
     [SerializeField] private GameObject jsonPanel;
     [SerializeField] private TMP_InputField multiSeqJsonField;  // Field for JSON display.
 
+    [SerializeField] private TMP_Dropdown playModeDropdown;
     [SerializeField] private GameObject renderingPanel;
     [SerializeField] private RectTransform progressBar;
+    private int playMode = 0;
+    private bool isPlayMixed = false;
     private bool isAsyncRendering = false;
 
     public string mmlString;
@@ -51,6 +60,8 @@ public class uPSGMultiSample : MonoBehaviour
     };
     private int sampleMmlIndex = 0;
 
+    private float renderStartTime;
+
     void Start()
     {
         multiChannelController.SetAllChannelsSampleRate(32000);    // Set the sample rate for all PSG Players.
@@ -65,6 +76,17 @@ public class uPSGMultiSample : MonoBehaviour
         volumeSlider.value = val;
         jsonPanel.SetActive(false);
         renderingPanel.SetActive(false);
+        asyncRenderPanel.SetActive(false);
+        playMixToggle.SetActive(false);
+#if UNITY_WEBGL
+        var items = new List<string>{ "Rendered", "Async Rendered" };
+#else
+        var items = new List<string> { "Stream", "Rendered", "Async Rendered" };
+#endif
+        playModeDropdown.options.Clear();
+        playModeDropdown.AddOptions(items);
+        playModeDropdown.value = playMode;
+        playModeDropdown.RefreshShownValue();
     }
 
     private void Update()
@@ -74,12 +96,19 @@ public class uPSGMultiSample : MonoBehaviour
             progressBar.localScale = new Vector3(multiChannelController.asyncMultiRenderProgress, 1, 1);
             if (multiChannelController.asyncMultiRenderIsDone) // Check if asynchronic rendering is done.
             {
-                //mmlSplitter.PlayAllChannelsRenderedClipData();    // Play rendered clip at each channels.
-                AudioClip audioClip = multiChannelController.ExportMixedAudioClip(32000, true);  // Convert mixed rendered data to AudioClip.
-                audioSource.PlayOneShot(audioClip);
+                multiChannelController.ExportMixedAudioClip(audioSampleRate, true);
+                if (isPlayMixed)
+                {
+                    multiChannelController.PlayMixedRenderedAudioClip(true);    // Play mixed rendered audio clip.
+                }
+                else
+                {
+                    multiChannelController.PlayAllChannelsRenderedClipData(true);    // Play rendered clip at each channels.
+                }
 
                 isAsyncRendering = false;
                 renderingPanel.SetActive(false);
+                Debug.Log($"AsyncRenderTime:{Time.realtimeSinceStartup - renderStartTime}sec.");
             }
         }
     }
@@ -89,30 +118,103 @@ public class uPSGMultiSample : MonoBehaviour
         if (multiChannelController.IsAnyChannelPlaying())  // Either a PSG Player is currently playing.
         {
             multiChannelController.StopAllChannels();  // Stop playing all PSG Players.
+            return;
+        }
+        renderStartTime = Time.realtimeSinceStartup;
+#if UNITY_WEBGL
+        switch (playMode)
+        {
+            case 0:
+                PlayRendered();
+                break;
+            case 1:
+                PlayRenderedAsync();
+                break;
+        }
+#else
+        switch (playMode)
+        {
+            case 0:
+                PlayStream();
+                break;
+            case 1:
+                PlayRendered();
+                break;
+            case 2:
+                PlayRenderedAsync();
+                break;
+        }
+#endif
+    }
+
+    private void PlayStream()
+    {
+        multiChannelController.SplitMML(mmlString);    // Distribute the multi-channel MML to each PSG Player.
+        multiChannelController.PlayAllChannels();  // Decode and play on all PSG Players.
+        Debug.Log($"StreamPrepareTime:{Time.realtimeSinceStartup - renderStartTime}sec.");
+    }
+
+    private void PlayRendered()
+    {
+        multiChannelController.SplitMML(mmlString);    // Distribute the multi-channel MML to each PSG Player.
+        multiChannelController.DecodeAllChannels();    // Decode on all PSG Players.
+        multiChannelController.ExportMixedAudioClip(audioSampleRate, false);  // Render sequence to AudioClip.
+        if (isPlayMixed)
+        {
+            multiChannelController.PlayMixedRenderedAudioClip(true);
         }
         else
         {
-            multiChannelController.SplitMML(mmlString);    // Distribute the multi-channel MML to each PSG Player.
-            multiChannelController.PlayAllChannels();  // Decode and play on all PSG Players.
+            multiChannelController.PlayAllChannelsRenderedClipData(true);
         }
+        Debug.Log($"RenderTime:{Time.realtimeSinceStartup - renderStartTime}sec.");
     }
 
-    public void OnPlayRendered()
+    private void PlayRenderedAsync()
     {
-        if (audioSource.isPlaying) { audioSource.Stop(); return; }
-        multiChannelController.SplitMML(mmlString);    // Distribute the multi-channel MML to each PSG Player.
-        multiChannelController.DecodeAllChannels();    // Decode on all PSG Players.
-        AudioClip audioClip = multiChannelController.ExportMixedAudioClip(audioSampleRate);  // Render sequence to AudioClip.
-        audioSource.PlayOneShot(audioClip);
-    }
-
-    public void OnPlayRenderedAsync()
-    {
-        if (audioSource.isPlaying) { audioSource.Stop(); return; }
         multiChannelController.SplitMML(mmlString);    // Distribute the multi-channel MML to each PSG Player.
         multiChannelController.DecodeAllChannels();    // Decode on all PSG Players.
         isAsyncRendering = multiChannelController.RenderMultiSeqToClipDataAsync(audioSampleRate, interruptSample);  // Start rendering asynchronous.
         if (isAsyncRendering) { renderingPanel.SetActive(true); }
+    }
+
+    public void OnChangePlayMode(int id)
+    {
+        playMode = id;
+#if UNITY_WEBGL
+        switch (playMode)
+        {
+            case 0:
+                asyncRenderPanel.SetActive(false);
+                playMixToggle.SetActive(true);
+                break;
+            case 1:
+                asyncRenderPanel.SetActive(true);
+                playMixToggle.SetActive(true);
+                break;
+        }
+#else
+        switch (playMode)
+        {
+            case 0:
+                asyncRenderPanel.SetActive(false);
+                playMixToggle.SetActive(false);
+                break;
+            case 1:
+                asyncRenderPanel.SetActive(false);
+                playMixToggle.SetActive(true);
+                break;
+            case 2:
+                asyncRenderPanel.SetActive(true);
+                playMixToggle.SetActive(true);
+                break;
+        }
+#endif
+    }
+
+    public void OnPlayMixToggle(bool isOn)
+    {
+        isPlayMixed = isOn;
     }
 
     public void OnInputChange(string inputText)
@@ -182,8 +284,18 @@ public class uPSGMultiSample : MonoBehaviour
 
     private void OnMute(int _ch, bool _isMute)
     {
-        multiChannelController.NoteSyncMuteChannel(_ch, _isMute);   // Mute the channel with note sync.
-        //multiChannelController.MuteChannel(_ch, _isMute);   // Mute the channel.
+#if UNITY_WEBGL
+        multiChannelController.MuteChannel(_ch, _isMute);   // Mute the channel.
+#else
+        if (playMode == 0)
+        {
+            multiChannelController.NoteSyncMuteChannel(_ch, _isMute);   // Mute the channel with note sync.
+        }
+        else
+        {
+            multiChannelController.MuteChannel(_ch, _isMute);   // Mute the channel.
+        }
+#endif
     }
 
     public void OnNextButton()
