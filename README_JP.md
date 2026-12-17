@@ -87,6 +87,10 @@ MMLについては「[MMLリファレンス](./Unity%20PSG%20Player%20-%20MML%20
 
 ## 更新履歴
 
+* `v1.0.0`
+  * 一通り入れたかった機能が揃ったので正式バージョンとする
+  * MultiChannelControllerのSplitMML()でコメントに対応
+  * サンプルシーンのWebGLでの不具合を修正
 * `v0.9.12 beta`
   * レンダリングしたAudioClipのループポイントからのループ再生に対応
   * MultiChannelControllerでミックスしたAudioClipのクラス内再生に対応

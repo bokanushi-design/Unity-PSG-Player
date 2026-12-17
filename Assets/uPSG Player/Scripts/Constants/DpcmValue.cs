@@ -1,6 +1,6 @@
 namespace uPSG
 {
-    /**** v0.9.9beta ****/
+    /**** v1.0.0 ****/
 
     [System.Serializable]
     public enum DPCM_RATE_INDEX

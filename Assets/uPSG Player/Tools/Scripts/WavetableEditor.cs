@@ -7,7 +7,7 @@ using uPSG;
 
 public class WavetableEditor : MonoBehaviour
 {
-    /**** v0.9.11beta ****/
+    /**** v1.0.0 ****/
     /// <summary>
     /// This is a sample that demonstrates how to create MML files for use with the PSG Player's waveform memory sound source based on waveforms.
     /// When you create a waveform for one cycle in the Waveform Editor, MML code is generated.

@@ -87,10 +87,14 @@ For details on MML, refer to the [MML Reference](./Unity%20PSG%20Player%20-%20MM
 
 ## Change log
 
+* `v1.0.0`
+  * Now that all the features I wanted to include are in place, I’m releasing this as the official version.
+  * Support for comments in the MultiChannelController's SplitMML() method
+  * Fixed a WebGL issue in the sample scenes
 * `v0.9.12 beta`
   * Supports loop playback starting from the loop point of a rendered AudioClip
   * Support for in-class playback of AudioClips mixed using MultiChannelController
-  * WebGL Support for Each Sample Scene
+  * WebGL Support for Each Sample Scenes
 * `v0.9.11 beta`
   * Supports Game Boy noise sounds
   * Revised some constants

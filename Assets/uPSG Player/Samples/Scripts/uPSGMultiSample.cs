@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 public class uPSGMultiSample : MonoBehaviour
 {
-    /**** v0.9.12beta ****/
+    /**** v1.0.0 ****/
 
     /// <summary>
     /// This is a sample that synthesizes polyphonic sound using four PSG Players and an MultiChannelController.
@@ -77,10 +77,11 @@ public class uPSGMultiSample : MonoBehaviour
         jsonPanel.SetActive(false);
         renderingPanel.SetActive(false);
         asyncRenderPanel.SetActive(false);
-        playMixToggle.SetActive(false);
 #if UNITY_WEBGL
+        playMixToggle.SetActive(true);
         var items = new List<string>{ "Rendered", "Async Rendered" };
 #else
+        playMixToggle.SetActive(false);
         var items = new List<string> { "Stream", "Rendered", "Async Rendered" };
 #endif
         playModeDropdown.options.Clear();
@@ -331,7 +332,12 @@ public class uPSGMultiSample : MonoBehaviour
         {
             string multiSeqJson = Resources.Load<TextAsset>("sample-multi-sequence_json").text; // Load the sample JSON file.
             multiChannelController.ImportMultiSeqJson(multiSeqJson);   // Deserialize JSON into a sequence.
+#if UNITY_WEBGL
+            multiChannelController.RenderMultiSeqToClipData(audioSampleRate);
+            multiChannelController.PlayAllChannelsRenderedClipData(true);
+#else
             multiChannelController.PlayAllChannelsDecoded();   // Play the sequence.
+#endif
         }
     }
 

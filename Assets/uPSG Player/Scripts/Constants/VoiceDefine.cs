@@ -1,6 +1,6 @@
 namespace uPSG
 {
-    /**** v0.9.11beta ****/
+    /**** v1.0.0 ****/
 
     [System.Serializable]
     public enum VOICE_NUM

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace uPSG
 {
-    /**** v0.9.1beta ****/
+    /**** v1.0.0 ****/
 
     [System.Serializable]
     public class SeqJson

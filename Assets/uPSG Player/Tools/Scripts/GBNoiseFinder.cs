@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,7 +5,7 @@ using uPSG;
 
 public class GBNoiseFinder : MonoBehaviour
 {
-    /**** v0.9.11beta ****/
+    /**** v1.0.0 ****/
 
     [SerializeField] private PSGPlayer psgPlayer;
     [SerializeField] private GameObject radioTogglePrefab;

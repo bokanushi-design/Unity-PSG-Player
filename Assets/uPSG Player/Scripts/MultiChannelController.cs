@@ -6,7 +6,7 @@ using uPSG;
 
 public class MultiChannelController : MonoBehaviour
 {
-    /**** v0.9.12beta ****/
+    /**** v1.0.0 ****/
 
     /// <summary>
     /// PSG Player component for each channel
@@ -146,10 +146,10 @@ public class MultiChannelController : MonoBehaviour
         }
         mmlStrings = new string[psgPlayers.Length];
         bool[] sendCh = new bool[psgPlayers.Length];
-        StringReader reader = new StringReader(multiChMMLString);
+        StringReader reader = new StringReader(RemoveComments(multiChMMLString));   // Omit comments and put multiChMMLString into a StringReader
         string line;
         sendCh[0] = true;
-        while ((line = reader.ReadLine()) != null)
+        while ((line = reader.ReadLine()) != null)  // Process one line at a time
         {
             bool chFound = false;
             bool changeSend = false;
@@ -158,10 +158,11 @@ public class MultiChannelController : MonoBehaviour
             while (charCount < line.Length)
             {
                 char chr = line[charCount];
-                if (chr >= 'A' && chr <= ('A' + psgPlayers.Length) || chr == ' ')
+                if (chr >= 'A' && chr <= ('A' + psgPlayers.Length) || chr == ' ')   // If the character at the beginning of a line is an uppercase letter or a space
                 {
                     if (chr != ' ')
                     {
+                        // For uppercase letters, set the _sendCh property of the corresponding channel to True
                         int chId = chr - 'A';
                         if (chId < _sendCh.Length)
                         {
@@ -171,6 +172,7 @@ public class MultiChannelController : MonoBehaviour
                     }
                     else
                     {
+                        // If the character is a space, confirm the channel change
                         if (chFound) { changeSend = true; }
                     }
                 }
@@ -183,10 +185,8 @@ public class MultiChannelController : MonoBehaviour
 
             if (changeSend)
             {
-                for (int i = 0; i < sendCh.Length; i++)
-                {
-                    sendCh = _sendCh;
-                }
+                // If a channel change occurs, determine which channel to send the MML to
+                sendCh = _sendCh;
             }
 
             for (int i = 0; i < sendCh.Length; i++)
@@ -567,5 +567,74 @@ public class MultiChannelController : MonoBehaviour
         }
         Debug.Log("[Ch Sync] channelId:" + channelId.ToString() + " / index:" + syncIndex.ToString() + " / " + logText);
         return result;
+    }
+
+    private string RemoveComments(string sourceString)
+    {
+        string resultString = "";
+        int strCount = 0;
+        bool isCommentLine = false;
+        bool isCommentBlock = false;
+        while (strCount < sourceString.Length)
+        {
+            char chr = sourceString[strCount];
+
+            if (!isCommentBlock || !isCommentLine)
+            {
+                if (chr == MMLCommand.MML_COMMENT_LINE)
+                {
+                    isCommentLine = true;
+                    strCount++;
+                    continue;
+                }
+                if (chr == MMLCommand.MML_COMMENT_BLOCK_1)
+                {
+                    if (strCount + 1 < sourceString.Length)
+                    {
+                        char subChr = sourceString[strCount + 1];
+                        if (subChr == MMLCommand.MML_COMMENT_BLOCK_1)
+                        {
+                            isCommentLine = true;
+                            strCount++;
+                        }
+                        if (subChr == MMLCommand.MML_COMMENT_BLOCK_2)
+                        {
+                            isCommentBlock = true;
+                            strCount++;
+                        }
+                    }
+                    strCount++;
+                    continue;
+                }
+            }
+            if (isCommentLine)
+            {
+                if (chr == '\n')
+                {
+                    isCommentLine = false;
+                }
+                strCount++;
+                continue;
+            }
+            if (isCommentBlock)
+            {
+                if (chr == MMLCommand.MML_COMMENT_BLOCK_2)
+                {
+                    if (strCount + 1 < sourceString.Length)
+                    {
+                        if (sourceString[strCount + 1] == MMLCommand.MML_COMMENT_BLOCK_1)
+                        {
+                            isCommentBlock = false;
+                            strCount++;
+                        }
+                    }
+                }
+                strCount++;
+                continue;
+            }
+            resultString += chr.ToString();
+            strCount++;
+        }
+        return resultString;
     }
 }

@@ -6,7 +6,7 @@ using uPSG;
 
 public class PSGPlayer : MonoBehaviour
 {
-    /**** v0.9.12beta ****/
+    /**** v1.0.0 ****/
 
     /// <summary>
     /// Specify the MML Decoder component

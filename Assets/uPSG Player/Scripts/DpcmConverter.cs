@@ -3,7 +3,7 @@ using uPSG;
 
 public class DpcmConverter : MonoBehaviour
 {
-    /**** v0.9.9beta ****/
+    /**** v1.0.0 ****/
 
     /// <summary>
     /// Converts the AudioClip to NES DPCM data by applying the specified playback rate and low-pass filter.

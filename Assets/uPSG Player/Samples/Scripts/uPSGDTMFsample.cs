@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 public class uPSGDTMFsample : MonoBehaviour
 {
-    /**** v0.9.8beta ****/
+    /**** v1.0.0 ****/
 
     /// <summary>
     /// This is a sample that generates DTMF tones using two PSG players.

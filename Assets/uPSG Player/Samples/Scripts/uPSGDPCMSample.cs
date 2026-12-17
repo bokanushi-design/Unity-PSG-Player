@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 public class uPSGDPCMSample : MonoBehaviour
 {
-    /**** v0.9.12beta ****/
+    /**** v1.0.0 ****/
 
     /// <summary>
     /// This is a sample that uses 5 PSG players to play 4 PSG sounds and 1 DPCM sound.
@@ -73,10 +73,11 @@ public class uPSGDPCMSample : MonoBehaviour
         volumeSlider.value = val;
         renderingPanel.SetActive(false);
         asyncRenderPanel.SetActive(false);
-        playMixToggle.SetActive(false);
 #if UNITY_WEBGL
+        playMixToggle.SetActive(true);
         var items = new List<string>{ "Rendered", "Async Rendered" };
 #else
+        playMixToggle.SetActive(false);
         var items = new List<string> { "Stream", "Rendered", "Async Rendered" };
 #endif
         playModeDropdown.options.Clear();

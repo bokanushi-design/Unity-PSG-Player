@@ -5,7 +5,7 @@ using System;
 
 public class MMLDecoder : MonoBehaviour
 {
-    /**** v0.9.11beta ****/
+    /**** v1.0.0 ****/
 
     private List<SeqEvent> seqList;
     private readonly int[] noteOffsetTable = { 9, 11, 0, 2, 4, 5, 7 }; // a,b,c,d,e,f,g
@@ -29,28 +29,35 @@ public class MMLDecoder : MonoBehaviour
         while (mmlCount < mmlString.Length)
         {
             char chr = mmlString[mmlCount];
-            if (chr == MMLCommand.MML_COMMENT_LINE || chr == MMLCommand.MML_COMMENT_BLOCK_1)
+
+            if (!isCommentLine || !isCommentBlock)
             {
-                /* comment out */
-                if (chr == MMLCommand.MML_COMMENT_LINE)
+                if (chr == MMLCommand.MML_COMMENT_LINE || chr == MMLCommand.MML_COMMENT_BLOCK_1)
                 {
-                    isCommentLine = true;
+                    /* comment out */
+                    if (chr == MMLCommand.MML_COMMENT_LINE)
+                    {
+                        isCommentLine = true;
+                    }
+                    else if (mmlCount + 1 < mmlString.Length)
+                    {
+                        char subChr = mmlString[mmlCount + 1];
+                        if (subChr == MMLCommand.MML_COMMENT_BLOCK_1) { isCommentLine = true; mmlCount++; }
+                        if (subChr == MMLCommand.MML_COMMENT_BLOCK_2) { isCommentBlock = true; mmlCount++; }
+                    }
+                    mmlCount++;
+                    continue;
                 }
-                else
-                {
-                    char subChr = mmlString[mmlCount + 1];
-                    if (subChr == MMLCommand.MML_COMMENT_BLOCK_1) { isCommentLine = true; mmlCount++; }
-                    if (subChr == MMLCommand.MML_COMMENT_BLOCK_2) { isCommentBlock = true; mmlCount++; }
-                }
-                mmlCount++;
-                continue;
             }
             if (isCommentBlock)
             {
                 if (chr == MMLCommand.MML_COMMENT_BLOCK_2)
                 {
-                    char subChr = mmlString[mmlCount + 1];
-                    if (subChr == MMLCommand.MML_COMMENT_BLOCK_1) { isCommentBlock = false; mmlCount++; }
+                    if (mmlCount + 1 < mmlString.Length)
+                    {
+                        char subChr = mmlString[mmlCount + 1];
+                        if (subChr == MMLCommand.MML_COMMENT_BLOCK_1) { isCommentBlock = false; mmlCount++; }
+                    }
                 }
                 mmlCount++;
                 continue;

@@ -10,7 +10,7 @@ using uPSG;
 [RequireComponent(typeof(AudioSource))]
 public class AudioClipToDPCM : MonoBehaviour
 {
-    /**** v0.9.10beta ****/
+    /**** v1.0.0 ****/
 
     /// <summary>
     /// This is a sample that converts any audio file into DPCM data that can be used with the Unity PSG Player.

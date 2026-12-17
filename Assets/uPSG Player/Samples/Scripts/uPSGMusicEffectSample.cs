@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 public class uPSGMusicEffectSample : MonoBehaviour
 {
-    /**** v0.9.12beta ****/
+    /**** v1.0.0 ****/
 
     /// <summary>
     /// This is a sample that synthesizes background music using four PSG Players and an MultiChannelController, and synthesizes sound effects using an additional PSG Player.

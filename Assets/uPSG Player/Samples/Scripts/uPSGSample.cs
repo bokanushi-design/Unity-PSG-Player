@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 public class uPSGSample : MonoBehaviour
 {
-    /**** v0.9.12beta ****/
+    /**** v1.0.0 ****/
 
     /// <summary>
     /// This is a sample that synthesizes a monophonic sound using one PSG Player.
@@ -249,7 +249,12 @@ public class uPSGSample : MonoBehaviour
         Resources.UnloadUnusedAssets();
         if (psgPlayer.ImportSeqJson(jsonString))    // Deserialize JSON into a sequence.
         {
+#if UNITY_WEBGL
+            psgPlayer.RenderSequenceTodClipData();
+            psgPlayer.PlayRenderedClipData(true);
+#else
             psgPlayer.PlaySequence();
+#endif
         }
     }
 }
